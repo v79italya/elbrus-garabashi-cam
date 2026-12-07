@@ -1,0 +1,6 @@
+{
+  "name": "Эльбрус · Гарабаши 3847 — Скрипт и консоль автозахвата",
+  "description": "Автоматический захват 10-секундных видео и скриншотов каждые 20 минут с камеры №4 (Станция «Гарабаши», вид на Эльбрус 3847 м).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

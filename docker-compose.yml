@@ -1,0 +1,24 @@
+services:
+  garabashi-capture:
+    build: .
+    container_name: garabashi-capture
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Moscow
+      - CAPTURE_TZ=Europe/Moscow
+      - CAPTURE_AUTO_START=true
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./captures:/app/captures
+
+  # Опционально: подключите этот контейнер к вашему домену на dash.cloudflare.com
+  # через Zero Trust -> Networks -> Tunnels (вставьте ваш CLOUDFLARE_TUNNEL_TOKEN)
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+  #   depends_on:
+  #     - garabashi-capture

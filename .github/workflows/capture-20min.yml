@@ -1,0 +1,40 @@
+name: Capture Garabashi 3847m (Every 20 min)
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: 'Длительность видео в секундах'
+        required: false
+        default: '10'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: garabashi-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure ffmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Capture 10s video and screenshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DURATION="${{ github.event.inputs.duration || '10' }}"
+          python3 scripts/ci_capture.py --capture --duration "$DURATION"

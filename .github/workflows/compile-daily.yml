@@ -1,0 +1,56 @@
+name: Compile Daily Videos & Cleanup (4 Days Retention)
+
+on:
+  schedule:
+    # 21:10 UTC = 00:10 МСК (Europe/Moscow)
+    - cron: '10 21 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Дата YYYY-MM-DD по МСК (пусто = вчерашний день)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: garabashi-daily-compile
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure ffmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Compile daily videos (12m clips + 2m24s photos) and enforce 4-day limit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          TARGET_DATE="${{ github.event.inputs.date || '' }}"
+          if [ -n "$TARGET_DATE" ]; then
+            python3 scripts/ci_capture.py --compile-daily --date "$TARGET_DATE"
+          else
+            python3 scripts/ci_capture.py --compile-daily
+          fi
+
+      - name: Commit updated manifest for Cloudflare Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/daily-manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update daily Elbrus video manifest [skip ci]"
+            git push
+          fi
