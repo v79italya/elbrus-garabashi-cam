@@ -6,5 +6,8 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"
+  },
+  "triggers": {
+    "crons": ["*/20 * * * *", "10 21 * * *"]
   }
 }
