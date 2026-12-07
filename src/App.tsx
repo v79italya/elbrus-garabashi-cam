@@ -193,9 +193,10 @@ export default function App() {
   const [savingScheduler, setSavingScheduler] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [snapshotUrl, setSnapshotUrl] = useState<string>(`/api/live-snapshot?t=${Date.now()}`);
+  const [snapshotUrl, setSnapshotUrl] = useState<string>('');
   const [snapshotFailed, setSnapshotFailed] = useState(false);
   const [refreshingSnapshot, setRefreshingSnapshot] = useState(false);
+  const [useWorkerProxy, setUseWorkerProxy] = useState(false);
 
   const [intervalMinutes, setIntervalMinutes] = useState(20);
   const [durationSeconds, setDurationSeconds] = useState(10);
@@ -235,13 +236,26 @@ export default function App() {
     }
 
     const stagingItems: CaptureItem[] = [];
+    let workerProxyActive = false;
+
+    const toAssetUrl = (rawUrl: string | null | undefined, proxy: boolean): string | null => {
+      if (!rawUrl) return null;
+      return proxy ? `/api/gh/asset?url=${encodeURIComponent(rawUrl)}` : rawUrl;
+    };
 
     if (repoSlug && /^[^/\s]+\/[^/\s]+$/.test(repoSlug)) {
       try {
-        const relRes = await fetch(
-          `https://api.github.com/repos/${repoSlug}/releases?per_page=15`,
-          { headers: { Accept: 'application/vnd.github+json' } },
-        );
+        let relRes = await fetch(`/api/gh/releases?repo=${encodeURIComponent(repoSlug)}`);
+        if (relRes.ok && (relRes.headers.get('content-type') || '').includes('application/json')) {
+          workerProxyActive = true;
+        } else {
+          relRes = await fetch(
+            `https://api.github.com/repos/${repoSlug}/releases?per_page=15`,
+            { headers: { Accept: 'application/vnd.github+json' } },
+          );
+        }
+        setUseWorkerProxy(workerProxyActive);
+
         if (relRes.ok) {
           const releases = (await relRes.json()) as GitHubRelease[];
           const dailyTags = releases
@@ -257,13 +271,17 @@ export default function App() {
             manifestDays.set(dateStr, {
               date: dateStr,
               videoCompilationUrl:
-                vAsset?.browser_download_url ?? existing?.videoCompilationUrl ?? null,
+                toAssetUrl(vAsset?.browser_download_url, workerProxyActive) ??
+                existing?.videoCompilationUrl ??
+                null,
               videoCompilationSizeBytes:
                 vAsset?.size ?? existing?.videoCompilationSizeBytes ?? 0,
               videoClipCount: existing?.videoClipCount ?? 0,
               videoDurationSeconds: existing?.videoDurationSeconds ?? 0,
               photoCompilationUrl:
-                pAsset?.browser_download_url ?? existing?.photoCompilationUrl ?? null,
+                toAssetUrl(pAsset?.browser_download_url, workerProxyActive) ??
+                existing?.photoCompilationUrl ??
+                null,
               photoCompilationSizeBytes:
                 pAsset?.size ?? existing?.photoCompilationSizeBytes ?? 0,
               photoCount: existing?.photoCount ?? 0,
@@ -296,8 +314,8 @@ export default function App() {
                 date: dateStr,
                 timestamp: stamp,
                 isoTime: parseStampToIso(stamp),
-                videoUrl: rec.mp4?.browser_download_url ?? null,
-                photoUrl: rec.jpg?.browser_download_url ?? null,
+                videoUrl: toAssetUrl(rec.mp4?.browser_download_url, workerProxyActive),
+                photoUrl: toAssetUrl(rec.jpg?.browser_download_url, workerProxyActive),
                 videoSizeBytes: rec.mp4?.size ?? 0,
                 photoSizeBytes: rec.jpg?.size ?? 0,
                 durationSeconds: 10,
@@ -336,6 +354,7 @@ export default function App() {
       }
 
       setStaticMode(false);
+      setSnapshotUrl((prev) => prev || `/api/live-snapshot?t=${Date.now()}`);
       const [capRes, dailyRes] = await Promise.all([
         fetch('/api/captures'),
         fetch('/api/daily'),
@@ -692,7 +711,7 @@ export default function App() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-7 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="relative aspect-video w-full bg-slate-900 overflow-hidden">
-                {!snapshotFailed ? (
+                {snapshotUrl && !snapshotFailed ? (
                   <img
                     src={snapshotUrl}
                     alt="Станция Гарабаши 3847 м — вид на Эльбрус"
@@ -1136,7 +1155,9 @@ export default function App() {
                           <a
                             href={
                               staticMode
-                                ? day.videoCompilationUrl
+                                ? useWorkerProxy
+                                  ? `${day.videoCompilationUrl}&download=1`
+                                  : day.videoCompilationUrl
                                 : `${day.videoCompilationUrl}?download=1`
                             }
                             download={`elbrus_video_${day.date}.mp4`}
@@ -1186,7 +1207,9 @@ export default function App() {
                           <a
                             href={
                               staticMode
-                                ? day.photoCompilationUrl
+                                ? useWorkerProxy
+                                  ? `${day.photoCompilationUrl}&download=1`
+                                  : day.photoCompilationUrl
                                 : `${day.photoCompilationUrl}?download=1`
                             }
                             download={`elbrus_photos_${day.date}.mp4`}
@@ -1517,7 +1540,13 @@ export default function App() {
                       <div className="flex items-center gap-2">
                         {item.videoUrl && (
                           <a
-                            href={staticMode ? item.videoUrl : `${item.videoUrl}?download=1`}
+                            href={
+                              staticMode
+                                ? useWorkerProxy
+                                  ? `${item.videoUrl}&download=1`
+                                  : item.videoUrl
+                                : `${item.videoUrl}?download=1`
+                            }
                             download={`${item.id}.mp4`}
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           >
@@ -1527,7 +1556,13 @@ export default function App() {
                         )}
                         {item.photoUrl && (
                           <a
-                            href={staticMode ? item.photoUrl : `${item.photoUrl}?download=1`}
+                            href={
+                              staticMode
+                                ? useWorkerProxy
+                                  ? `${item.photoUrl}&download=1`
+                                  : item.photoUrl
+                                : `${item.photoUrl}?download=1`
+                            }
                             download={`${item.id}.jpg`}
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           >
