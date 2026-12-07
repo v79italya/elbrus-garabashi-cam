@@ -2,6 +2,7 @@
   "name": "elbrus-garabashi-cam",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
