@@ -2,8 +2,20 @@
   "repo": "v79italya/elbrus-garabashi-cam",
   "retentionDays": 4,
   "maxVideos": 8,
-  "updatedAt": "2026-12-30T04:51:40.483258+03:00",
+  "updatedAt": "2026-12-31T00:11:55.404904+03:00",
   "days": [
+    {
+      "date": "2026-12-30",
+      "videoCompilationUrl": "https://github.com/v79italya/elbrus-garabashi-cam/releases/download/daily-2026-12-30/elbrus_video_2026-12-30.mp4",
+      "videoCompilationSizeBytes": 157385966,
+      "videoClipCount": 67,
+      "videoDurationSeconds": 670,
+      "photoCompilationUrl": "https://github.com/v79italya/elbrus-garabashi-cam/releases/download/daily-2026-12-30/elbrus_photos_2026-12-30.mp4",
+      "photoCompilationSizeBytes": 6590092,
+      "photoCount": 67,
+      "photoDurationSeconds": 134,
+      "compiledAt": "2026-12-31T00:11:09.542397+03:00"
+    },
     {
       "date": "2026-12-29",
       "videoCompilationUrl": "https://github.com/v79italya/elbrus-garabashi-cam/releases/download/daily-2026-12-29/elbrus_video_2026-12-29.mp4",
@@ -39,18 +51,6 @@
       "photoCount": 74,
       "photoDurationSeconds": 148,
       "compiledAt": "2026-12-28T00:11:14.321422+03:00"
-    },
-    {
-      "date": "2026-12-26",
-      "videoCompilationUrl": "https://github.com/v79italya/elbrus-garabashi-cam/releases/download/daily-2026-12-26/elbrus_video_2026-12-26.mp4",
-      "videoCompilationSizeBytes": 172105351,
-      "videoClipCount": 72,
-      "videoDurationSeconds": 720,
-      "photoCompilationUrl": "https://github.com/v79italya/elbrus-garabashi-cam/releases/download/daily-2026-12-26/elbrus_photos_2026-12-26.mp4",
-      "photoCompilationSizeBytes": 8640301,
-      "photoCount": 72,
-      "photoDurationSeconds": 144,
-      "compiledAt": "2026-12-27T00:11:12.269798+03:00"
     }
   ]
 }
